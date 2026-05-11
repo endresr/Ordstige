@@ -39,6 +39,24 @@ var BACKGROUNDS = [
     profileUrl: 'https://www.flickr.com/photos/bluecorvette/',
     photoUrl:   'https://www.flickr.com/photos/bluecorvette/33036414222/',
     licenseUrl: 'https://creativecommons.org/licenses/by/2.0/'
+  },
+  {
+    file : 'bg-operaen.jpg',
+    label : 'Operaen, Oslo',
+    author : 'Helge Høifødt',
+    license : 'CC BY-SA 4.0',
+    profileUrl : 'https://commons.wikimedia.org/wiki/User:Helge_H%C3%B8if%C3%B8dt',
+    photoUrl : 'https://commons.wikimedia.org/wiki/File:Deichman_Bj%C3%B8rvika_og_Operaen_med_Dronning_Eufemias_gate_og_Operagata.jpg',
+    licenseUrl : 'https://creativecommons.org/licenses/by-sa/4.0/'
+  },
+  {
+    file : 'bg-munch.jpg',
+    label : 'Munch-museet, Oslo',
+    author : 'Helge Høifødt',
+    license : 'CC BY-SA 4.0',
+    profileUrl : 'https://commons.wikimedia.org/wiki/User:Helge_H%C3%B8if%C3%B8dt',
+    photoUrl : 'https://commons.wikimedia.org/wiki/File:MUNCH_Munch_Museum_Oslo_opened_22_October_2021.jpg',
+    licenseUrl : 'https://creativecommons.org/licenses/by-sa/4.0/'
   }
   /* Add more entries here, e.g.:
   {
@@ -168,7 +186,7 @@ function applyTheme(state) {
   var credit = document.getElementById('photoCredit');
   if (credit) {
     credit.innerHTML =
-      'Bakgrunnsfoto: \u00ab' + bg.label + '\u00bb av ' +
+      'Bakgrunnsfoto: \u00ab' + '<a href="' + bg.photoUrl + '" target="_blank" rel="noopener">' + bg.label + '</a>' + '\u00bb av ' +
       '<a href="' + bg.profileUrl + '" target="_blank" rel="noopener">' + bg.author + '</a>' +
       ', lisensiert under ' +
       '<a href="' + bg.licenseUrl + '" target="_blank" rel="noopener">' + bg.license + '</a>';
