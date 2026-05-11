@@ -180,7 +180,7 @@ function applyTheme(state) {
   // Button text contrast: switch to dark text on light accent
   var btnTextColor = perceivedLuminance(accent) > 128 ? '#1a1410' : '#f0ebe0';
   root.style.setProperty('--btn-primary-text', btnTextColor);
-  root.style.setProperty('--color-cell-text',btnTextColor);
+  root.style.setProperty('--color-cell-highlight-text',btnTextColor);
 
   // Update photo credit footer
   var credit = document.getElementById('photoCredit');

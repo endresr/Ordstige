@@ -9,6 +9,7 @@
   --color-cell-highlight: #e9c25a;   /* overridden per-puzzle via JS */
   --color-cell-border:    #1a1410;
   --color-cell-text:      #1a1410;
+  --color-cell-highlight-text:      #1a1410;
   --color-correct:        #6fae5b;
   --color-incorrect:      #d05a4c;
   --color-accent:         #e9c25a;   /* overridden per-puzzle via JS */
@@ -222,6 +223,7 @@ body {
 
 .cell--highlight {
   background: var(--color-cell-highlight);
+  color: var(--color-cell-highlight-text)
 }
 
 .cell:focus {
