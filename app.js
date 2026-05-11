@@ -198,6 +198,9 @@ function applyTheme(state) {
     titleEl.textContent = (state && state.title && state.title.trim())
       ? state.title
       : 'Ordstigen';
+    document.title = (state && state.title && state.title.trim())
+      ? state.title
+      : 'Ordstigen';
     // Reset the dot span
     var dot = document.createElement('span');
     dot.className = 'header__title-dot';
