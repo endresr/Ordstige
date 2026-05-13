@@ -94,13 +94,7 @@ Place the image file in the project root alongside the existing backgrounds. **O
 
 ## Running locally
 
-No build step needed. Open `index.html` directly in a browser, or serve the folder with any static file server:
-
-```bash
-npx serve .
-# or
-python3 -m http.server
-```
+No build step needed. Open `index.html`.
 
 ---
 
