@@ -276,6 +276,86 @@ function showToast(msg) {
   }, 2200);
 }
 
+function showSolutionWord(sol) {
+  var el = document.getElementById('solWord');
+  el.innerHTML = sol.split('').map(function (ch, i) {
+    return '<span class="celebration__letter" style="animation-delay:' + (i * 0.07) + 's">' + ch + '</span>';
+  }).join('');
+}
+
+function launchConfetti(originEl) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  var canvas = document.getElementById('confettiCanvas');
+  if (!canvas) {
+    canvas = document.createElement('canvas');
+    canvas.id = 'confettiCanvas';
+    canvas.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:999;';
+    document.body.appendChild(canvas);
+  }
+  if (canvas._rafId) cancelAnimationFrame(canvas._rafId);
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  var ctx    = canvas.getContext('2d');
+  var rect   = originEl ? originEl.getBoundingClientRect() : { left: canvas.width / 2, top: canvas.height / 2, width: 0, height: 0 };
+  var ox     = rect.left + rect.width / 2;
+  var oy     = rect.top  + rect.height / 2;
+  var accent = getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim() || '#e9c25a';
+  var colors = [accent, '#ffffff', '#f0ebe0', '#d4a843', '#fff8e7'];
+
+  var particles = [];
+  for (var i = 0; i < 90; i++) {
+    var angle = Math.random() * Math.PI * 2;
+    var speed = 5 + Math.random() * 9;
+    particles.push({
+      x: ox, y: oy,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 7,
+      w: 7 + Math.random() * 6,
+      h: 3 + Math.random() * 3,
+      rot: Math.random() * Math.PI * 2,
+      rspd: (Math.random() - 0.5) * 0.28,
+      color: colors[Math.floor(Math.random() * colors.length)]
+    });
+  }
+
+  var start = null;
+  var DURATION = 2800;
+
+  function tick(ts) {
+    if (!start) start = ts;
+    var t = ts - start;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    var alive = false;
+    particles.forEach(function (p) {
+      p.x   += p.vx;
+      p.y   += p.vy;
+      p.vy  += 0.28;
+      p.vx  *= 0.99;
+      p.rot += p.rspd;
+      var alpha = Math.max(0, 1 - t / DURATION);
+      if (alpha > 0) {
+        alive = true;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+    });
+    if (alive) {
+      canvas._rafId = requestAnimationFrame(tick);
+    } else {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      canvas._rafId = null;
+    }
+  }
+  canvas._rafId = requestAnimationFrame(tick);
+}
+
 
 /* ==========================================================================
    Player view
@@ -533,8 +613,9 @@ function checkSolution(grid, sol) {
 
   var celeb = document.getElementById('celebration');
   if (allCorrect && allFilled) {
-    document.getElementById('solWord').textContent = sol;
+    showSolutionWord(sol);
     celeb.classList.add('celebration--show');
+    setTimeout(function () { launchConfetti(celeb); }, 350);
   } else {
     celeb.classList.remove('celebration--show');
   }
@@ -546,8 +627,10 @@ function revealSolution(grid, sol) {
     cell.classList.remove('cell--correct', 'cell--incorrect');
     cell.disabled = true;
   });
-  document.getElementById('solWord').textContent = sol;
-  document.getElementById('celebration').classList.add('celebration--show');
+  var celeb = document.getElementById('celebration');
+  showSolutionWord(sol);
+  celeb.classList.add('celebration--show');
+  setTimeout(function () { launchConfetti(celeb); }, 350);
   document.getElementById('btnCheck').disabled  = true;
   document.getElementById('btnReveal').disabled = true;
 }

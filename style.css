@@ -340,29 +340,53 @@ body {
   text-align: center;
   margin-top: 36px;
   opacity: 0;
-  transform: translateY(10px);
-  transition: opacity 0.5s ease, transform 0.5s ease;
+  transform: translateY(14px) scale(0.97);
+  transition: opacity 0.45s ease, transform 0.45s ease;
   pointer-events: none;
+  background: var(--color-panel);
+  border: 1px solid var(--color-panel-border);
+  border-top: 3px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  padding: 28px 24px 24px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .celebration--show {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
 }
 
 .celebration__label {
-  font-size: 13px;
+  font-size: 11px;
   color: var(--color-muted);
-  letter-spacing: 0.2em;
+  letter-spacing: 0.28em;
   text-transform: uppercase;
-  margin-bottom: 8px;
+  margin-bottom: 14px;
 }
 
 .celebration__word {
   font-family: var(--font-display);
-  font-size: clamp(28px, 6vw, 48px);
+  font-size: clamp(36px, 8vw, 64px);
   color: var(--color-accent);
-  letter-spacing: 0.15em;
+  letter-spacing: 0.2em;
+  line-height: 1;
+}
+
+@keyframes letterPop {
+  0%   { opacity: 0; transform: scale(0.3) translateY(14px); }
+  65%  { transform: scale(1.22) translateY(-5px); }
+  85%  { transform: scale(0.94) translateY(0); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.celebration__letter {
+  display: inline-block;
+  opacity: 0;
+}
+
+.celebration--show .celebration__letter {
+  animation: letterPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
 
