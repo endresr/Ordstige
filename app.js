@@ -240,6 +240,32 @@ function escapeAttr(s) {
   return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 }
 
+function hexToHsv(hex) {
+  var r = parseInt(hex.slice(1, 3), 16) / 255;
+  var g = parseInt(hex.slice(3, 5), 16) / 255;
+  var b = parseInt(hex.slice(5, 7), 16) / 255;
+  var max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  var h = 0, s = max === 0 ? 0 : d / max, v = max;
+  if (d > 0) {
+    switch (max) {
+      case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
+      case g: h = ((b - r) / d + 2) / 6; break;
+      case b: h = ((r - g) / d + 4) / 6; break;
+    }
+  }
+  return { h: h * 360, s: s, v: v };
+}
+
+function hsvToHex(h, s, v) {
+  var i = Math.floor(h / 60) % 6;
+  var f = h / 60 - Math.floor(h / 60);
+  var p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s);
+  var rgb = [[v,t,p],[q,v,p],[p,v,t],[p,q,v],[t,p,v],[v,p,q]][i];
+  return '#' + rgb.map(function (x) {
+    return Math.round(x * 255).toString(16).padStart(2, '0');
+  }).join('');
+}
+
 function showToast(msg) {
   var t = document.getElementById('toast');
   t.textContent = msg;
@@ -651,13 +677,17 @@ function renderEditor(initial) {
 
     // Colours
     '<div class="field">' +
-    '  <label class="field__label">Farger</label>' +
-    '  <div class="color-pickers">' +
-    '    <div class="color-picker-group">' +
-    '      <label class="color-picker-label" for="accentPicker">Aksentfarge</label>' +
-    '      <div class="color-picker-row">' +
-    '        <input type="color" class="color-picker" id="accentPicker" value="' + escapeAttr(state.accent) + '">' +
-    '        <span class="color-picker-hex" id="accentHex">' + escapeAttr(state.accent) + '</span>' +
+    '  <label class="field__label" for="accentHex">Aksentfarge</label>' +
+    '  <div class="cp-wrap" id="cpWrap">' +
+    '    <button type="button" class="cp-swatch" id="accentSwatch" style="background:' + escapeAttr(state.accent) + '" aria-label="Åpne fargevelger"></button>' +
+    '    <input type="text" class="color-picker-hex" id="accentHex" maxlength="7" spellcheck="false" value="' + escapeAttr(state.accent) + '">' +
+    '    <div class="cp-popover" id="cpPopover" hidden>' +
+    '      <div class="cp-canvas-wrap" id="cpCanvasWrap">' +
+    '        <canvas class="cp-canvas" id="cpCanvas"></canvas>' +
+    '        <div class="cp-thumb" id="cpThumb"></div>' +
+    '      </div>' +
+    '      <div class="cp-hue-wrap">' +
+    '        <input type="range" class="cp-hue" id="cpHue" min="0" max="359" step="1">' +
     '      </div>' +
     '    </div>' +
     '  </div>' +
@@ -674,18 +704,25 @@ function renderEditor(initial) {
     '  <button class="btn btn--primary" id="btnGenerate">Generer lenke</button>' +
     '  <button class="btn" id="btnPreview">Forhåndsvis</button>' +
     '</div>' +
-    '<div class="link-output" id="linkOut"></div>';
+    '<div class="link-output" id="linkOut">' +
+    '  <span class="link-output__url" id="linkUrl"></span>' +
+    '  <div class="link-output__qr" id="linkQr"></div>' +
+    '</div>';
 
   view.appendChild(ed);
 
   // ---- Refs ----
-  var rowsEditor      = ed.querySelector('#rowsEditor');
-  var solInput        = ed.querySelector('#solInput');
-  var titleInput      = ed.querySelector('#titleInput');
-  var accentPicker    = ed.querySelector('#accentPicker');
-  var accentHex       = ed.querySelector('#accentHex');
-  var highlightHex    = ed.querySelector('#highlightHex');
-  var bgPicker        = ed.querySelector('#bgPicker');
+  var rowsEditor   = ed.querySelector('#rowsEditor');
+  var solInput     = ed.querySelector('#solInput');
+  var titleInput   = ed.querySelector('#titleInput');
+  var accentHex    = ed.querySelector('#accentHex');
+  var accentSwatch = ed.querySelector('#accentSwatch');
+  var cpPopover    = ed.querySelector('#cpPopover');
+  var cpCanvasWrap = ed.querySelector('#cpCanvasWrap');
+  var cpCanvas     = ed.querySelector('#cpCanvas');
+  var cpThumb      = ed.querySelector('#cpThumb');
+  var cpHue        = ed.querySelector('#cpHue');
+  var bgPicker     = ed.querySelector('#bgPicker');
 
   function getSol() { return normalizeSolution(solInput.value); }
 
@@ -786,15 +823,114 @@ function renderEditor(initial) {
     });
   }
 
-  // ---- Colour pickers ----
-  function onAccentChange() {
-    state.accent = accentPicker.value;
-    accentHex.textContent = state.accent;
+  // ---- Custom colour picker ----
+  var cpHsv = hexToHsv(state.accent);
+
+  function drawCpCanvas() {
+    var dpr = window.devicePixelRatio || 1;
+    var w   = cpCanvasWrap.offsetWidth;
+    var h   = cpCanvasWrap.offsetHeight;
+    if (cpCanvas.width !== w * dpr || cpCanvas.height !== h * dpr) {
+      cpCanvas.width  = w * dpr;
+      cpCanvas.height = h * dpr;
+    }
+    var ctx = cpCanvas.getContext('2d');
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    var gradH = ctx.createLinearGradient(0, 0, w, 0);
+    gradH.addColorStop(0, '#fff');
+    gradH.addColorStop(1, 'hsl(' + cpHsv.h + ',100%,50%)');
+    ctx.fillStyle = gradH;
+    ctx.fillRect(0, 0, w, h);
+    var gradV = ctx.createLinearGradient(0, 0, 0, h);
+    gradV.addColorStop(0, 'rgba(0,0,0,0)');
+    gradV.addColorStop(1, '#000');
+    ctx.fillStyle = gradV;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+
+  function positionCpThumb() {
+    cpThumb.style.left = (cpHsv.s * cpCanvasWrap.offsetWidth)  + 'px';
+    cpThumb.style.top  = ((1 - cpHsv.v) * cpCanvasWrap.offsetHeight) + 'px';
+  }
+
+  function syncFromHsv() {
+    var hex = hsvToHex(cpHsv.h, cpHsv.s, cpHsv.v);
+    state.accent = hex;
+    accentHex.value = hex;
+    accentSwatch.style.background = hex;
+    positionCpThumb();
     applyTheme(state);
   }
-  accentPicker.addEventListener('input',  onAccentChange);
-  accentPicker.addEventListener('change', onAccentChange);
-  
+
+  function openCpPopover() {
+    cpPopover.hidden = false;
+    drawCpCanvas();
+    positionCpThumb();
+    cpHue.value = Math.round(cpHsv.h);
+  }
+
+  accentSwatch.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (cpPopover.hidden) openCpPopover();
+    else cpPopover.hidden = true;
+  });
+
+  cpHue.addEventListener('input', function () {
+    cpHsv.h = +cpHue.value;
+    drawCpCanvas();
+    syncFromHsv();
+  });
+
+  var cpDragging = false;
+  function pickSV(e) {
+    var pt   = e.touches ? e.touches[0] : e;
+    var rect = cpCanvasWrap.getBoundingClientRect();
+    cpHsv.s  = Math.max(0, Math.min(1, (pt.clientX - rect.left)  / rect.width));
+    cpHsv.v  = Math.max(0, Math.min(1, 1 - (pt.clientY - rect.top) / rect.height));
+    syncFromHsv();
+  }
+
+  cpCanvasWrap.addEventListener('mousedown', function (e) {
+    cpDragging = true; pickSV(e); e.preventDefault();
+  });
+  document.addEventListener('mousemove', function (e) {
+    if (cpDragging && cpCanvas.isConnected) pickSV(e);
+  });
+  document.addEventListener('mouseup', function () { cpDragging = false; });
+
+  cpCanvasWrap.addEventListener('touchstart', function (e) {
+    cpDragging = true; pickSV(e); e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('touchmove', function (e) {
+    if (cpDragging && cpCanvas.isConnected) pickSV(e);
+  }, { passive: false });
+  document.addEventListener('touchend', function () { cpDragging = false; });
+
+  document.addEventListener('click', function (e) {
+    if (!cpPopover.hidden && !cpPopover.contains(e.target) && e.target !== accentSwatch) {
+      cpPopover.hidden = true;
+    }
+  });
+
+  accentHex.addEventListener('input', function () {
+    var hex = accentHex.value.trim().replace(/^#/, '');
+    if (/^[0-9a-fA-F]{3}$/.test(hex)) {
+      hex = hex[0]+hex[0]+hex[1]+hex[1]+hex[2]+hex[2];
+    }
+    if (/^[0-9a-fA-F]{6}$/.test(hex)) {
+      var full = '#' + hex.toLowerCase();
+      state.accent = full;
+      accentSwatch.style.background = full;
+      cpHsv = hexToHsv(full);
+      cpHue.value = Math.round(cpHsv.h);
+      if (!cpPopover.hidden) { drawCpCanvas(); positionCpThumb(); }
+      applyTheme(state);
+    }
+  });
+
+
 
   // ---- Title ----
   titleInput.addEventListener('input', function () {
@@ -834,8 +970,18 @@ function renderEditor(initial) {
     };
     var url = location.origin + location.pathname + '#c=' + encodeState(payload);
     var out = ed.querySelector('#linkOut');
-    out.textContent = url;
+    ed.querySelector('#linkUrl').textContent = url;
     out.classList.add('link-output--visible');
+    var qrcode = new QRCode(
+      document.getElementById('linkQr'),
+      {
+        text : url,
+        width : 120,
+        height : 128,
+        margin : 1
+      }
+    );
+    
 
     if (navigator.clipboard) {
       navigator.clipboard.writeText(url).then(
